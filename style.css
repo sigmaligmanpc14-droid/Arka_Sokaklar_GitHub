@@ -1,0 +1,199 @@
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;color:#e8dca0;font-family:"Courier New",Courier,monospace;user-select:none}
+.hidden{display:none!important}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;transition:transform .05s}
+#gl.glitch{animation:glitch .14s steps(2) 1}
+@keyframes glitch{
+  0%{transform:translateX(-8px) skewX(3deg);filter:hue-rotate(90deg) saturate(2)}
+  50%{transform:translateX(10px) scaleY(1.02);filter:hue-rotate(-60deg) contrast(1.6)}
+  100%{transform:none}
+}
+#grain{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:overlay;opacity:.1;image-rendering:pixelated}
+#vignette{position:fixed;inset:0;pointer-events:none;opacity:.4;
+  background:radial-gradient(ellipse at center,rgba(0,0,0,0) 40%,rgba(0,0,0,.55) 75%,rgba(0,0,0,.95) 100%)}
+#hurt{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .45s;
+  background:radial-gradient(ellipse at center,rgba(120,0,0,.1) 30%,rgba(160,0,0,.75) 100%)}
+#hurt.scare-hit{opacity:1;background:radial-gradient(ellipse at center,transparent 12%,var(--scare-color) 100%);animation:scareFlash .32s steps(2,end)}
+#gl.scare-hit{animation:scareJolt .32s steps(2,end)}
+@keyframes scareFlash{0%,100%{opacity:.25}35%{opacity:1}70%{opacity:.72}}
+@keyframes scareJolt{0%,100%{transform:none;filter:contrast(1)}25%{transform:translate(9px,-5px) scale(1.02);filter:contrast(1.8) saturate(.4)}55%{transform:translate(-8px,4px) scale(1.03);filter:hue-rotate(35deg) contrast(1.5)}}
+#jumpscare{position:fixed;inset:0;z-index:40;display:grid;place-items:center;overflow:hidden;visibility:hidden;opacity:0;pointer-events:none;background:rgba(0,0,0,.72);backdrop-filter:blur(0) brightness(.35);-webkit-backdrop-filter:blur(0) brightness(.35)}
+#jumpscare svg{width:100vw;height:100vh;display:block;overflow:visible}
+#jumpscare.active{visibility:visible;animation:scareBackdrop .92s steps(2,end) both}
+#jumpscare.active svg{animation:faceLunge .92s cubic-bezier(.08,.78,.14,1) both}
+#jumpscare.active .face-art{transform-origin:center;animation:faceTwitch .92s steps(3,end) both}
+@keyframes scareBackdrop{0%{opacity:0;backdrop-filter:blur(0) brightness(1)}9%{opacity:1;backdrop-filter:blur(12px) brightness(.25)}30%,76%{opacity:1;backdrop-filter:blur(8px) brightness(.32)}100%{opacity:0;backdrop-filter:blur(0) brightness(1)}}
+@keyframes faceLunge{0%{transform:scale(.12);opacity:0}8%{transform:scale(.2);opacity:1}26%{transform:scale(1.24)}36%{transform:scale(1.04)}48%{transform:scale(1.18)}62%{transform:scale(1.02)}100%{transform:scale(1.5);opacity:0}}
+@keyframes faceTwitch{0%,100%{filter:brightness(.55) contrast(1.4)}12%{filter:brightness(1.7) contrast(2)}28%{transform:translateX(-12px) skewX(-2deg)}45%{transform:translateX(10px) skewX(2deg)}62%{filter:brightness(1.2) contrast(1.8)}}
+#flashfx{position:fixed;inset:0;pointer-events:none;opacity:0;background:#fff;transition:opacity .5s}
+
+/* Hitmarker (Vuruş Bildirimi) */
+#hitmarker{position:fixed;left:50%;top:50%;width:20px;height:20px;transform:translate(-50%,-50%);pointer-events:none;opacity:0;transition:opacity .08s;z-index:15}
+#hitmarker::before,#hitmarker::after{content:'';position:absolute;background:#ff3333;box-shadow:0 0 6px #ff0000}
+#hitmarker::before{left:50%;top:0;width:2px;height:100%;transform:translateX(-50%) rotate(45deg)}
+#hitmarker::after{left:50%;top:0;width:2px;height:100%;transform:translateX(-50%) rotate(-45deg)}
+#hitmarker.active{opacity:1;transform:translate(-50%,-50%) scale(1.2)}
+
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 0 6px #000;z-index:10}
+#top{position:absolute;top:18px;left:0;right:0;text-align:center}
+#clock{font-size:38px;font-weight:bold;letter-spacing:6px;color:#e9d96a;text-shadow:0 0 12px rgba(233,217,106,.55),0 0 2px #000}
+#night{font-size:14px;letter-spacing:5px;color:#b9ab62;margin-top:2px}
+#crosshair{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:rgba(255,245,190,.7);border-radius:50%}
+#prompt{position:absolute;left:50%;top:58%;transform:translateX(-50%);padding:6px 14px;background:rgba(0,0,0,.65);border:1px solid #b9ab62;color:#f1e594;font-size:15px;letter-spacing:1px}
+#toast{position:absolute;left:50%;top:20%;transform:translateX(-50%);font-size:18px;color:#f1e594;opacity:0;transition:opacity .35s;text-align:center;max-width:70%;background:rgba(10,8,3,.8);padding:8px 20px;border:1px solid #7d7037;box-shadow:0 0 15px rgba(0,0,0,.8)}
+#toast.on{opacity:1}
+
+/* Üst Sağ: Altın & Duruş */
+#hudTopRight{position:absolute;top:18px;right:24px;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#goldHud{font-size:20px;font-weight:bold;color:#ffd700;letter-spacing:2px;background:rgba(0,0,0,.6);padding:6px 14px;border:1px solid #d4af37;text-shadow:0 0 8px rgba(255,215,0,.5)}
+#goldHud .coin-icon{margin-right:4px}
+#stanceHud{font-size:13px;letter-spacing:3px;color:#a3e635;background:rgba(0,0,0,.5);padding:3px 10px;border:1px solid #4d7c0f}
+#stanceHud.crouch{color:#38bdf8;border-color:#0284c7}
+
+/* Sohbet Penceresi */
+#chatBox{position:absolute;left:24px;top:80px;width:340px;pointer-events:auto}
+#chatMessages{display:flex;flex-direction:column;gap:4px;max-height:160px;overflow-y:auto;pointer-events:none}
+.chat-msg{font-size:13px;color:#f3e8b0;background:rgba(0,0,0,.5);padding:3px 8px;border-left:3px solid #b9ab62;animation:fadeIn .2s}
+.chat-msg.system{color:#38bdf8;border-left-color:#38bdf8}
+.chat-msg.gold{color:#facc15;border-left-color:#eab308}
+#chatInput{width:100%;margin-top:6px;padding:6px 10px;background:rgba(0,0,0,.85);border:1px solid #d4af37;color:#fff;font-family:inherit;font-size:14px;outline:none}
+#minimapWrap{position:absolute;right:20px;top:112px;width:150px;padding:7px;background:rgba(3,10,13,.82);border:1px solid rgba(90,213,218,.65);box-shadow:0 0 18px rgba(0,0,0,.65)}
+#minimap{display:block;width:100%;height:auto;image-rendering:pixelated}
+.minimap-title{font-size:10px;letter-spacing:3px;color:#8cebf0;text-align:center;margin-bottom:5px}
+#rosterOverlay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,88vw);max-height:70vh;overflow:auto;padding:18px;background:rgba(5,10,12,.94);border:1px solid #6ccbd1;box-shadow:0 0 35px #000;pointer-events:auto}
+#rosterOverlay h3{display:flex;justify-content:space-between;align-items:center;margin:0 0 10px;color:#a7f3f5;letter-spacing:3px;font-size:16px}
+#rosterOverlay h3 span{font-size:10px;color:#9ca3af;letter-spacing:1px}
+.roster-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 6px;border-top:1px solid rgba(130,180,185,.22);color:#edf3ed;font-size:14px}
+.roster-row small{color:#8dd6d9;margin-left:8px}
+.roster-kick{pointer-events:auto;background:#5c2020;border:1px solid #bd5656;color:#fff;padding:4px 9px;font-size:11px;cursor:pointer}
+.roster-kick:hover{background:#8b2828}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* Alt Bar: Can, Psikoloji, Mermi, Silahlar */
+#bottom{position:absolute;left:24px;right:24px;bottom:16px;display:flex;justify-content:space-between;align-items:flex-end}
+.barrow{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:13px;letter-spacing:2px;color:#cdbf72}
+.barrow span{width:96px}
+.barrow b{width:34px;text-align:right;font-weight:normal;color:#f1e594}
+.bar{width:220px;height:12px;border:1px solid #6d6330;background:rgba(0,0,0,.55)}
+.fill{height:100%;width:100%;transition:width .15s}
+.fill.hp{background:linear-gradient(#c43b2a,#7a1c12)}
+.fill.psy{background:linear-gradient(#6fb3c9,#33687d)}
+
+/* Mermi Bilgisi */
+#ammoHud{margin-bottom:8px;text-align:center}
+.ammo-row{font-size:32px;font-weight:bold;letter-spacing:4px;color:#fff;text-shadow:0 0 10px rgba(255,255,255,.4)}
+#ammoMag{color:#f1e594}
+#ammoDiv{color:#777;margin:0 4px}
+#ammoRes{color:#aaa;font-size:24px}
+#reloadKeyHint{font-size:12px;letter-spacing:2px;color:#eab308;margin-top:2px;animation:pulse 1.2s infinite}
+#reloadProgress{width:140px;height:6px;background:rgba(0,0,0,.7);border:1px solid #b9ab62;margin:4px auto 0}
+#reloadBar{width:0%;height:100%;background:#eab308}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* Silah Yuvaları */
+#equip{text-align:right}
+#eqname{font-size:15px;letter-spacing:3px;color:#f1e594;margin-bottom:6px;min-height:20px;font-weight:bold}
+#slots{display:flex;gap:6px;justify-content:flex-end}
+.slot{position:relative;width:48px;height:48px;border:1px solid #5b5228;background:rgba(0,0,0,.65);color:#7d733a;padding:8px;cursor:pointer;pointer-events:auto;transition:all .15s}
+.slot.locked{opacity:.25;filter:grayscale(1);border-style:dashed;color:#444}
+.slot.locked:hover{border-color:#5b5228;box-shadow:none;background:rgba(0,0,0,.65)}
+.slot i{position:absolute;top:2px;left:4px;font-size:10px;font-style:normal}
+.slot.on{border-color:#f1e594;color:#f1e594;box-shadow:0 0 12px rgba(241,229,148,.5);background:rgba(40,32,10,.75)}
+.slot svg{width:100%;height:100%}
+#quickHints{font-size:11px;letter-spacing:1px;color:#9ca3af;margin-top:8px}
+
+/* Ekranlar (Menü, Ayarlar vb.) */
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:20}
+#menu{background:radial-gradient(ellipse at center,rgba(0,0,0,.2),rgba(0,0,0,.85))}
+.panel{background:rgba(8,6,2,.92);border:1px solid #4a3e1c;box-shadow:0 0 40px rgba(0,0,0,.95)}
+.logo{font-size:clamp(36px,7vw,96px);font-weight:bold;letter-spacing:.14em;color:#e0cf6a;position:relative;
+  text-shadow:0 0 18px rgba(224,207,106,.5),0 0 60px rgba(180,150,30,.35);animation:flick 5s infinite}
+.logo.small{font-size:clamp(26px,4.5vw,56px);margin-bottom:12px}
+.logo::before,.logo::after{content:attr(data-text);position:absolute;left:0;top:0;width:100%;overflow:hidden;opacity:.6;pointer-events:none}
+.logo::before{color:#ff2d2d;animation:gl1 3.2s infinite steps(1)}
+.logo::after{color:#2dd3ff;animation:gl2 4.1s infinite steps(1)}
+@keyframes gl1{0%,92%,100%{transform:translate(0)}93%{transform:translate(-4px,2px);clip-path:inset(20% 0 55% 0)}95%{transform:translate(3px,-1px);clip-path:inset(60% 0 10% 0)}}
+@keyframes gl2{0%,88%,100%{transform:translate(0)}89%{transform:translate(4px,-2px);clip-path:inset(40% 0 30% 0)}91%{transform:translate(-3px,1px);clip-path:inset(5% 0 75% 0)}}
+@keyframes flick{0%,18%,22%,62%,64%,100%{opacity:1}20%{opacity:.4}63%{opacity:.6}}
+.tag{margin:10px 0 32px;letter-spacing:5px;font-size:13px;color:#a39650;text-align:center}
+.btns{display:flex;flex-direction:column;gap:12px;min-width:280px}
+button{pointer-events:auto;cursor:pointer;font-family:inherit;font-size:17px;letter-spacing:4px;color:#e8dca0;
+  background:rgba(20,16,4,.75);border:1px solid #7b6f35;padding:12px 24px;transition:all .15s}
+button:hover{background:#d8c658;color:#14100a;border-color:#fff3a6;box-shadow:0 0 20px rgba(216,198,88,.6)}
+.btn-highlight{background:rgba(70,55,10,.8);border-color:#facc15;color:#fef08a}
+.btn-highlight:hover{background:#facc15;color:#000}
+.btn-action{background:#1e3a8a;border-color:#3b82f6;color:#bfdbfe}
+.btn-action:hover{background:#3b82f6;color:#fff}
+.btn-back{margin-top:20px}
+.foot{position:absolute;bottom:20px;font-size:12px;color:#7c723b;letter-spacing:2px}
+h2{letter-spacing:8px;margin-bottom:22px;color:#e0cf6a;font-size:28px;text-shadow:0 0 10px rgba(224,207,106,.4)}
+
+/* Çok Oyunculu (Multiplayer) Menüsü */
+.mp-box{width:min(860px,94vw);display:flex;flex-direction:column;gap:18px}
+.mp-name-row{display:flex;align-items:center;gap:14px;background:rgba(20,16,6,.6);padding:10px 16px;border:1px solid #554418}
+.mp-name-row span{font-size:15px;letter-spacing:2px;color:#f1e594}
+.mp-name-row input{flex:1;background:#110e05;border:1px solid #776122;color:#fff;font-family:inherit;font-size:16px;padding:6px 12px;outline:none}
+.mp-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media (max-width:720px){.mp-grid{grid-template-columns:1fr}}
+.mp-card{background:rgba(18,14,5,.8);border:1px solid #66521a;padding:20px;display:flex;flex-direction:column;gap:14px}
+.mp-card h3{font-size:18px;letter-spacing:3px;color:#facc15}
+.mp-card p{font-size:13px;line-height:1.5;color:#b3a566}
+.mp-card input{background:#110e05;border:1px solid #776122;color:#fff;font-family:inherit;font-size:15px;padding:8px 12px;outline:none}
+.mp-code-row{display:flex;align-items:center;justify-content:space-between;background:#141106;padding:8px 12px;border:1px solid #856f24}
+.mp-code-row b{font-size:18px;letter-spacing:3px;color:#38bdf8}
+.mp-note{font-size:12px;color:#887733;line-height:1.4}
+.mp-player-count{font-size:14px;color:#4ade80}
+.mp-status{font-size:13px;color:#94a3b8;min-height:20px}
+
+/* Market & Skinler (Shop Modal) */
+#shopModal{z-index:35}
+.shop-container{width:min(940px,94vw);max-height:88vh;background:rgba(10,8,2,.95);border:1px solid #6b5a20;box-shadow:0 0 50px rgba(0,0,0,.95);display:flex;flex-direction:column;padding:24px}
+.shop-header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #4d4016;padding-bottom:14px;margin-bottom:16px}
+.shop-header h2{margin:0;font-size:24px}
+.shop-gold-badge{font-size:20px;font-weight:bold;color:#ffd700;letter-spacing:2px;background:rgba(20,16,4,.8);padding:6px 16px;border:1px solid #d4af37}
+.shop-tabs{display:flex;gap:8px;border-bottom:1px solid #3d3311;padding-bottom:10px;margin-bottom:16px;flex-wrap:wrap}
+.shop-tab-btn{font-size:14px;letter-spacing:2px;padding:8px 16px;background:rgba(18,14,5,.7);border:1px solid #554418;color:#a39650}
+.shop-tab-btn.active{background:#d4af37;color:#000;border-color:#fff3a6;font-weight:bold}
+.shop-content{flex:1;overflow-y:auto;min-height:300px;padding-right:8px}
+.shop-tab-panel{display:none}
+.shop-tab-panel.active{display:block}
+.skin-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.skin-card{background:rgba(20,16,6,.8);border:1px solid #4a3c14;padding:14px;display:flex;flex-direction:column;gap:10px;transition:all .15s}
+.skin-card:hover{border-color:#d4af37;transform:translateY(-2px);box-shadow:0 0 15px rgba(212,175,55,.2)}
+.skin-card.owned{border-color:#22c55e}
+.skin-card.equipped{border-color:#38bdf8;background:rgba(15,25,35,.85)}
+.skin-preview{height:70px;border-radius:4px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.1)}
+.skin-preview-title{font-size:11px;letter-spacing:1px;font-weight:bold;color:#fff;text-shadow:0 0 4px #000;background:rgba(0,0,0,.6);padding:2px 8px;border-radius:2px}
+.skin-info{display:flex;flex-direction:column;gap:3px}
+.skin-name{font-size:14px;font-weight:bold;color:#f1e594}
+.skin-sub{font-size:11px;color:#887733}
+.skin-price{font-size:13px;font-weight:bold;color:#facc15}
+.skin-btn{padding:8px;font-size:13px;letter-spacing:2px;margin-top:auto}
+.skin-btn.btn-buy{background:#15803d;border-color:#22c55e;color:#fff}
+.skin-btn.btn-buy:hover{background:#22c55e;color:#000}
+.skin-btn.btn-equip{background:#0369a1;border-color:#38bdf8;color:#fff}
+.skin-btn.btn-equip:hover{background:#38bdf8;color:#000}
+.skin-btn.btn-active{background:#334155;border-color:#64748b;color:#94a3b8;cursor:default}
+.shop-footer{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #4d4016;padding-top:14px;margin-top:16px}
+.shop-hint{font-size:12px;color:#776633}
+
+/* Ayarlar & Kontroller */
+.panel label{display:flex;align-items:center;gap:14px;margin:8px 0;width:min(520px,90vw);justify-content:space-between;font-size:15px}
+.panel label input[type=range]{width:220px;accent-color:#d8c658}
+.panel label em{width:50px;font-style:normal;color:#f1e594;text-align:right}
+.panel label.chk{justify-content:flex-start}
+table{border-collapse:collapse;font-size:15px;width:min(540px,92vw)}
+td{padding:6px 16px;border-bottom:1px solid #3a3416}
+td:first-child{color:#f1e594;text-align:right;width:35%}
+.note{max-width:520px;text-align:center;margin-top:16px;color:#b8aa62;font-size:13px;line-height:1.5}
+.big{font-size:clamp(32px,6vw,80px);letter-spacing:.12em;font-weight:bold;margin:6px 0 12px}
+.red{color:#c8281c;text-shadow:0 0 30px rgba(200,40,28,.7)}
+.gold{color:#f0dd75;text-shadow:0 0 30px rgba(240,221,117,.6)}
+.dead p,#win p{margin-bottom:24px;color:#b3a566;letter-spacing:2px;text-align:center;max-width:80vw}
+#transition{position:fixed;inset:0;z-index:30;background:#000;opacity:0;pointer-events:none;transition:opacity .6s;
+  display:flex;flex-direction:column;align-items:center;justify-content:center}
+#transition.show{opacity:1}
+.trmain{font-size:clamp(30px,5vw,68px);letter-spacing:.25em;color:#e0cf6a;text-shadow:0 0 20px rgba(224,207,106,.5)}
+.trsub{margin-top:12px;letter-spacing:5px;color:#a39650;font-size:15px}
+@media(max-width:600px){#minimapWrap{width:108px;right:8px;top:105px;padding:5px}#chatBox{left:8px;top:68px;width:min(250px,56vw)}#rosterOverlay{max-height:76vh;padding:12px}}

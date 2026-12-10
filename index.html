@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARKA SOKAKLAR — Beş Katlı Korku FPS</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<canvas id="gl"></canvas>
+<canvas id="grain"></canvas>
+<div id="vignette"></div>
+<div id="hurt"></div>
+<div id="jumpscare" aria-hidden="true">
+  <svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <radialGradient id="skin" cx="50%" cy="42%" r="62%"><stop offset="0" stop-color="#65706b"/><stop offset=".58" stop-color="#303a37"/><stop offset="1" stop-color="#080c0d"/></radialGradient>
+      <radialGradient id="eyeGlow"><stop offset="0" stop-color="#fff8d1"/><stop offset=".18" stop-color="#ff3427"/><stop offset=".5" stop-color="#980b10"/><stop offset="1" stop-color="#160506"/></radialGradient>
+      <filter id="faceShadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="16"/><feOffset dy="16"/><feComponentTransfer><feFuncA type="linear" slope=".85"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <filter id="eyeBlur"><feGaussianBlur stdDeviation="8"/></filter>
+    </defs>
+    <g class="face-art" filter="url(#faceShadow)">
+      <path d="M170 380 55 60 300 245 500 125 700 245 945 60 830 390 920 690 745 940 500 1000 255 940 80 690Z" fill="#090d0e" stroke="#83908a" stroke-width="12"/>
+      <path d="M195 365Q205 170 500 145Q795 170 805 365L770 720Q710 920 500 970Q290 920 230 720Z" fill="url(#skin)" stroke="#b2b8ad" stroke-opacity=".35" stroke-width="10"/>
+      <path d="m210 390 100-90 170 50-145 145-125-30Zm580 0-100-90-170 50 145 145 125-30Z" fill="#07090a" stroke="#89928c" stroke-width="12"/>
+      <ellipse cx="340" cy="420" rx="78" ry="88" fill="#f5221d" opacity=".8" filter="url(#eyeBlur)"/>
+      <ellipse cx="660" cy="420" rx="78" ry="88" fill="#f5221d" opacity=".8" filter="url(#eyeBlur)"/>
+      <ellipse cx="340" cy="420" rx="43" ry="59" fill="url(#eyeGlow)"/>
+      <ellipse cx="660" cy="420" rx="43" ry="59" fill="url(#eyeGlow)"/>
+      <ellipse cx="340" cy="422" rx="10" ry="48" fill="#080707"/>
+      <ellipse cx="660" cy="422" rx="10" ry="48" fill="#080707"/>
+      <path d="m500 445-78 175 68 37 73-38-53-174Z" fill="#0a0d0d" stroke="#929b94" stroke-width="8"/>
+      <path d="M260 680Q350 620 500 680Q650 620 740 680L710 830Q625 910 500 900Q375 910 290 830Z" fill="#050607" stroke="#89918c" stroke-width="13"/>
+      <path d="m310 690 75 18-8 99-62-19Zm88 16 74 8v102l-70-5Zm110 8 74-8 4 105-70 5Zm110-6 75-18-5 98-62 19Z" fill="#d5d2c3" stroke="#2b3030" stroke-width="8"/>
+      <path d="m260 295-80 85 120-37 120-92m320 44 80 85-120-37-120-92M400 530l-38 85m238-85 38 85M290 795l-85 70m505-70 85 70" fill="none" stroke="#141a19" stroke-width="18"/>
+      <path d="M425 245 460 155m115 90-35-90M230 565l-90 65m630-65 90 65" fill="none" stroke="#c4c8bc" stroke-opacity=".45" stroke-width="9"/>
+    </g>
+  </svg>
+</div>
+<div id="flashfx"></div>
+<div id="hitmarker"></div>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div id="top">
+    <div id="clock">KAT 1</div>
+    <div id="night">KAT 1 / 5</div>
+  </div>
+  <div id="crosshair"></div>
+  <div id="prompt" class="hidden"></div>
+  <div id="toast"></div>
+
+  <!-- Üst Sağ: Altın & Duruş -->
+  <div id="hudTopRight">
+    <div id="goldHud"><span class="coin-icon">🪙</span> <span id="goldVal">0</span> ALTIN</div>
+    <div id="stanceHud">AYAKTA</div>
+  </div>
+
+  <!-- Sohbet ve Sistem Mesajları -->
+  <div id="chatBox">
+    <div id="chatMessages"></div>
+    <input id="chatInput" class="hidden" maxlength="80" placeholder="Mesaj yaz... (Enter)">
+  </div>
+
+  <div id="rosterOverlay" class="hidden">
+    <h3>OYUNCULAR <span id="rosterCount">0/10 · TAB: KAPAT</span></h3>
+    <div id="rosterList"></div>
+  </div>
+  <div id="minimapWrap"><div class="minimap-title">HARİTA</div><canvas id="minimap" width="200" height="200"></canvas></div>
+
+  <div id="bottom">
+    <div id="bars">
+      <div class="barrow"><span>CAN</span><div class="bar"><div id="hpfill" class="fill hp"></div></div><b id="hpnum">100</b></div>
+      <div class="barrow"><span>PSİKOLOJİ</span><div class="bar"><div id="psyfill" class="fill psy"></div></div><b id="psynum">100</b></div>
+    </div>
+
+    <!-- Mermi ve Şarjör Bilgisi -->
+    <div id="ammoHud">
+      <div class="ammo-row">
+        <span id="ammoMag">7</span>
+        <span id="ammoDiv">/</span>
+        <span id="ammoRes">28</span>
+      </div>
+      <div id="reloadKeyHint">[R] ŞARJÖR</div>
+      <div id="reloadProgress" class="hidden"><div id="reloadBar"></div></div>
+    </div>
+
+    <div id="equip">
+      <div id="eqname">FENER</div>
+      <div id="slots">
+        <div class="slot on" data-i="0"><i>1</i>
+          <svg viewBox="0 0 24 24"><path d="M7 2h10l-2 6H9z M9.5 9h5v11a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2z" fill="currentColor"/></svg></div>
+        <div class="slot" data-i="1"><i>2</i>
+          <svg viewBox="0 0 24 24"><path d="M4 21l2-5L18 3c2 3 3 6 1 9L9 20z M3 22l3-1-2-2z" fill="currentColor"/></svg></div>
+        <div class="slot" data-i="2"><i>3</i>
+          <svg viewBox="0 0 24 24"><path d="M2 7h14v4H10v5H6v-5H2zm16 2h4v2h-4z" fill="currentColor"/></svg></div>
+        <div class="slot" data-i="3"><i>4</i>
+          <svg viewBox="0 0 24 24"><path d="M1 10h15l3 0 4 3-1 3h-4l-1-2H8l-1 3H4l1-3H1z" fill="currentColor"/></svg></div>
+        <div class="slot" data-i="4"><i>5</i>
+          <svg viewBox="0 0 24 24"><path d="M2 9h17l3 2v3h-4l-1-2H7l-1 4H2zm12 5h2v4h-2z" fill="currentColor"/></svg></div>
+        <div class="slot" data-i="5"><i>6</i>
+          <svg viewBox="0 0 24 24"><path d="M3 8h15l3 2v4h-5v-1H7l-1 3H2zm10 5h2v6h-2z" fill="currentColor"/></svg></div>
+      </div>
+      <div id="quickHints">
+        <span>[B] Market</span> · <span>[V] İncele</span> · <span>[Q / E] Silah Değiştir</span> · <span>[Ctrl] Eğil</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ANA MENÜ -->
+<div id="menu" class="screen">
+  <div class="logo" data-text="ARKA SOKAKLAR">ARKA SOKAKLAR</div>
+  <div class="tag">Sarı koridorların sonu yok · Birlikte hayatta kalın.</div>
+  <div class="btns">
+    <button id="btnPlay">TEK OYUNCULU</button>
+    <button id="btnMultiplayer" class="btn-highlight">ÇOK OYUNCULU (LAN)</button>
+    <button id="btnMenuShop">MARKET & SKİNLER</button>
+    <button id="btnSettings">AYARLAR</button>
+    <button id="btnControls">KONTROLLER</button>
+  </div>
+  <div class="foot">Yerel ağdaki arkadaşlarınla oyna · Kulaklık önerilir</div>
+</div>
+
+<!-- ÇOK OYUNCULU (LAN / MULTIPLAYER) MENÜSÜ -->
+<div id="multiplayer" class="screen hidden panel">
+  <h2>ÇOK OYUNCULU (LAN)</h2>
+  <div class="mp-box">
+    <label class="mp-name-row">
+      <span>Oyuncu Adın:</span>
+      <input type="text" id="mpName" maxlength="15" value="Ajan_1">
+    </label>
+
+    <div class="mp-grid">
+      <!-- ODA KUR (HOST) -->
+      <div class="mp-card">
+        <h3>1. ODA KUR (HOST)</h3>
+        <p>Oyunu kur ve diğer bilgisayarın senin IP adresine bağlanmasını sağla.</p>
+        <button id="btnHostCreate" class="btn-action">ODA OLUŞTUR</button>
+        <div id="hostStatusBox" class="hidden">
+          <div class="mp-code-row">
+            <span>Bağlantı IP / Kodu:</span>
+            <b id="hostCodeDisplay">...</b>
+          </div>
+          <div id="hostIpNote" class="mp-note">Diğer bilgisayara bu kodu veya yerel IP'ni ver.</div>
+          <div class="mp-player-count">Bağlı Oyuncular: <span id="mpClientCount">1/10</span></div>
+          <button id="btnHostStart" class="btn-highlight">OYUNU BAŞLAT</button>
+        </div>
+      </div>
+
+      <!-- OYUNA KATIL (JOIN) -->
+      <div class="mp-card">
+        <h3>2. OYUNA KATIL (CLIENT)</h3>
+        <p>Oda kuran bilgisayarın IP adresini veya Oda Kodunu gir:</p>
+        <input type="text" id="joinCodeInput" placeholder="Örn: 192.168.1.105 veya ARKA-XXXX">
+        <button id="btnJoinConnect" class="btn-action">OYUNA BAĞLAN</button>
+        <div id="joinStatusDisplay" class="mp-status">Hazır</div>
+      </div>
+    </div>
+  </div>
+  <button id="btnMpBack" class="btn-back">GERİ</button>
+</div>
+
+<!-- MARKET / SHOP MODAL (B TUŞU) -->
+<div id="shopModal" class="screen hidden panel">
+  <div class="shop-container">
+    <div class="shop-header">
+      <h2>SİLAH & SKİN MARKETİ</h2>
+      <div class="shop-gold-badge">🪙 ALTIN: <span id="shopGoldVal">0</span></div>
+    </div>
+
+    <div class="shop-tabs">
+      <button class="shop-tab-btn active" data-tab="tabWeapons">SİLAH SKİNLERİ</button>
+      <button class="shop-tab-btn" data-tab="tabKnives">BIÇAK SKİNLERİ</button>
+      <button class="shop-tab-btn" data-tab="tabPlayers">OYUNCU SKİNLERİ</button>
+      <button class="shop-tab-btn" data-tab="tabSprays">SPREYLER</button>
+      <button class="shop-tab-btn" data-tab="tabSupplies">MÜHİMMAT & CAN</button>
+    </div>
+
+    <div class="shop-content">
+      <!-- Silah Skinleri -->
+      <div id="tabWeapons" class="shop-tab-panel active">
+        <div class="skin-grid" id="gridWeapons"></div>
+      </div>
+      <!-- Bıçak Skinleri -->
+      <div id="tabKnives" class="shop-tab-panel">
+        <div class="skin-grid" id="gridKnives"></div>
+      </div>
+      <!-- Oyuncu Skinleri -->
+      <div id="tabPlayers" class="shop-tab-panel">
+        <div class="skin-grid" id="gridPlayers"></div>
+      </div>
+      <div id="tabSprays" class="shop-tab-panel">
+        <div class="skin-grid" id="gridSprays"></div>
+      </div>
+      <!-- Mühimmat & Ekipman -->
+      <div id="tabSupplies" class="shop-tab-panel">
+        <div class="skin-grid" id="gridSupplies"></div>
+      </div>
+    </div>
+
+    <div class="shop-footer">
+      <div class="shop-hint">[B] veya [ESC] ile kapat</div>
+      <button id="btnShopClose" class="btn-action">KAPAT</button>
+    </div>
+  </div>
+</div>
+
+<!-- AYARLAR -->
+<div id="settings" class="screen hidden panel">
+  <h2>AYARLAR</h2>
+  <label>Ses <input type="range" id="sVol" min="0" max="1" step="0.05"><em id="vVol"></em></label>
+  <label>Fare hassasiyeti <input type="range" id="sSens" min="0.3" max="2.5" step="0.05"><em id="vSens"></em></label>
+  <label>Görüş açısı (FOV) <input type="range" id="sFov" min="60" max="100" step="1"><em id="vFov"></em></label>
+  <label>Parlaklık <input type="range" id="sBright" min="0.6" max="1.8" step="0.05"><em id="vBright"></em></label>
+  <label class="chk"><input type="checkbox" id="sShadow"> Gölgeler</label>
+  <label class="chk"><input type="checkbox" id="sBob"> Kafa sallanması</label>
+  <button id="btnSetBack">GERİ</button>
+</div>
+
+<!-- KONTROLLER -->
+<div id="controls" class="screen hidden panel">
+  <h2>KONTROLLER</h2>
+  <p class="note">Beş ayrı katı geçmek için asansörü bulup E'ye bas. Çok oyunculuda herkes asansörde olmalı.</p>
+  <table>
+    <tr><td>W A S D</td><td>Hareket</td></tr>
+    <tr><td>Fare</td><td>Etrafa bak / Nişan al</td></tr>
+    <tr><td>Sol Tık</td><td>Ateş et / Saldır (Fener: Işık patlaması)</td></tr>
+    <tr><td>R</td><td>Şarjör değiştir (Pompalı, M4A1, Tabanca, Taramalı)</td></tr>
+    <tr><td>Q / E</td><td>Önceki / Sonraki Silah (veya E ile Eşya al)</td></tr>
+    <tr><td>1 2 3 4 5 6</td><td>Hızlı Silah Seçimi (Fener, Bıçak, Tabanca, Pompalı, M4A1, Taramalı)</td></tr>
+    <tr><td>Ctrl</td><td>Eğil (Sessiz yürüyüş, canavarlardan saklan)</td></tr>
+    <tr><td>Space</td><td>Zıpla</td></tr>
+    <tr><td>Shift</td><td>Koş (Gürültü yapar, canavarları çeker)</td></tr>
+    <tr><td>V</td><td>Silahı İncele (Elde çevir ve skinleri göster)</td></tr>
+    <tr><td>B</td><td>Market / Skin Alışverişi</td></tr>
+    <tr><td>F</td><td>Feneri aç / kapat</td></tr>
+    <tr><td>Esc</td><td>Duraklat / Menü</td></tr>
+    <tr><td>Tab</td><td>Bağlı oyuncuları gör; ev sahibi oyuncuları buradan odadan çıkarabilir.</td></tr>
+    <tr><td>T</td><td>Kuşanılmış sprey desenini duvara boya.</td></tr>
+  </table>
+  <p class="note">Fener açıkken canavarları <b>göremezsin</b>. Kapalıyken görürsün — ama karanlık da seni görür.<br>Eğilerek [Ctrl] canavarlara görünmeden arkalarından geçebilirsin!</p>
+  <button id="btnCtlBack">GERİ</button>
+</div>
+
+<!-- DURAKLAT -->
+<div id="pause" class="screen hidden panel">
+  <h2>DURAKLATILDI</h2>
+  <div class="btns">
+    <button id="btnResume">DEVAM ET</button>
+    <button id="btnPauseShop">MARKET & SKİNLER (B)</button>
+    <button id="btnPauseSet">AYARLAR</button>
+    <button id="btnPauseMenu">ANA MENÜ</button>
+  </div>
+</div>
+
+<!-- GEÇİŞ -->
+<div id="transition"></div>
+
+<!-- KAYBETME -->
+<div id="over" class="screen hidden panel dead">
+  <div class="big red">OYUN BİTTİ</div>
+  <p id="overWhy"></p>
+  <div class="btns">
+    <button id="btnRetry">YENİDEN DENE</button>
+    <button id="btnOverMenu">ANA MENÜYE DÖN</button>
+  </div>
+</div>
+
+<!-- KAZANMA -->
+<div id="win" class="screen hidden panel">
+  <div class="logo small" data-text="ARKA SOKAKLAR">ARKA SOKAKLAR</div>
+  <div class="big gold">HAYATTA KALDINIZ</div>
+  <p>Beş farklı kattan sağ çıktınız ve çıkışı buldunuz.</p>
+  <div class="btns"><button id="btnReplay">YENİDEN OYNA</button></div>
+</div>
+
+<!-- Kütüphaneler: Three.js r128 & PeerJS (WebRTC P2P) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
